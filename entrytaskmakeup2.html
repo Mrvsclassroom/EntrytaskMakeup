@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Make-Up Entry Tasks</title>
+<style>
+body{
+  margin:0;
+  font-family:"Segoe UI","Roboto",sans-serif;
+  background:#0b3d91;
+  color:white;
+  text-align:center;
+}
+header{
+  background:#ffcc00;
+  color:#0b3d91;
+  font-size:32px;
+  font-weight:bold;
+  padding:15px;
+}
+.container{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap:20px;
+  padding:20px;
+}
+.section{
+  background:white;
+  color:black;
+  padding:15px;
+  border-radius:10px;
+  position:relative;
+}
+.section h2{
+  background:#ffcc00;
+  color:#0b3d91;
+  margin-top:0;
+  padding:6px;
+  text-align:center;
+}
+.check{
+  position:absolute;
+  right:10px;
+  top:10px;
+  font-size:24px;
+  color:green;
+  display:none;
+}
+.clock{
+  width:200px;
+  height:200px;
+  border:6px solid #ffcc00;
+  border-radius:50%;
+  background:white;
+  position:relative;
+  margin:auto;
+}
+.tick{
+  position:absolute;
+  width:2px;
+  height:10px;
+  background:black;
+  top:0;
+  left:50%;
+  transform-origin:center 100px;
+}
+.hourTick{height:18px;width:4px;}
+.number{position:absolute;font-size:18px;font-weight:bold;color:black;}
+.hand{position:absolute;bottom:50%;left:50%;transform-origin:bottom center;}
+.hour{width:5px;height:60px;background:red;}
+.minute{width:3px;height:90px;background:black;}
+.ruler{
+  width:200px;
+  height:60px;
+  background:#eee;
+  border:3px solid #ffcc00;
+  margin:auto;
+  position:relative;
+}
+.mark{
+  position:absolute;
+  bottom:0;
+  width:2px;
+  background:black;
+}
+.sixteenth{height:10px;}
+.eighth{height:18px;}
+.quarter{height:25px;}
+.half{height:35px;}
+.inch{height:45px;width:2px;}
+.pointer{position:absolute;bottom:0;width:3px;height:45px;background:red;}
+select,button{font-size:14px;margin:5px;padding:4px;}
+.days{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  margin-top:10px;
+}
+.day{
+  padding:8px 12px;
+  background:#ffcc00;
+  color:#0b3d91;
+  font-weight:bold;
+  cursor:pointer;
+  border-radius:5px;
+}
+.day.active{background:green;color:white;}
+</style>
+</head>
+<body>
+
+<header>Make-Up Entry Tasks</header>
+
+<div class="container" id="sectionsContainer"></div>
+
+<div class="days">
+  <div class="day" data-day="0" onclick="selectDay(0)">Mon</div>
+  <div class="day" data-day="1" onclick="selectDay(1)">Tue</div>
+  <div class="day" data-day="2" onclick="selectDay(2)">Wed</div>
+  <div class="day" data-day="3" onclick="selectDay(3)">Thu</div>
+  <div class="day" data-day="4" onclick="selectDay(4)">Fri</div>
+</div>
+
+<script>
+// ----- Create 5 sections (Mon-Fri) -----
+const container=document.getElementById("sectionsContainer")
+let sections=[]
+for(let i=0;i<5;i++){
+  const section=document.createElement("div")
+  section.className="section"
+  section.id="section"+i
+  section.innerHTML=`
+    <span class="check" id="checkClock${i}">✔</span>
+    <h2>${["Mon","Tue","Wed","Thu","Fri"][i]}</h2>
+    <div class="clock" id="clock${i}">
+      <div class="hand hour" id="hourHand${i}"></div>
+      <div class="hand minute" id="minuteHand${i}"></div>
+      <div class="number" style="top:5px;left:50%;transform:translateX(-50%)">12</div>
+      <div class="number" style="right:5px;top:50%;transform:translateY(-50%)">3</div>
+      <div class="number" style="bottom:5px;left:50%;transform:translateX(-50%)">6</div>
+      <div class="number" style="left:5px;top:50%;transform:translateY(-50%)">9</div>
+    </div>
+    Hour: <select id="hourSelect${i}"></select>
+    Minute: <select id="minuteSelect${i}"></select>
+    <button onclick="checkClock(${i})">Check Clock</button>
+    <div class="ruler" id="ruler${i}"></div>
+    <select id="rulerSelect${i}"></select>
+    <button onclick="checkRuler(${i})">Check Ruler</button>
+  `
+  container.appendChild(section)
+  sections.push(section)
+}
+
+// ----- Populate Clock Ticks & Dropdowns -----
+for(let i=0;i<5;i++){
+  const clockEl=document.getElementById(`clock${i}`)
+  for(let j=0;j<60;j++){
+    let tick=document.createElement("div")
+    tick.className="tick"
+    if(j%5===0) tick.classList.add("hourTick")
+    tick.style.transform=`rotate(${j*6}deg)`
+    clockEl.appendChild(tick)
+  }
+
+  const hourSel=document.getElementById(`hourSelect${i}`)
+  const minuteSel=document.getElementById(`minuteSelect${i}`)
+  for(let h=0;h<12;h++){
+    let opt=document.createElement("option")
+    opt.value=h
+    opt.innerText=h===0?12:h
+    hourSel.appendChild(opt)
+  }
+  for(let m=0;m<60;m++){
+    let opt=document.createElement("option")
+    opt.value=m
+    opt.innerText=m
+    minuteSel.appendChild(opt)
+  }
+
+  const rulerSel=document.getElementById(`rulerSelect${i}`)
+  const fractions=["0","1/16","1/8","3/16","1/4","5/16","3/8","7/16",
+                   "1/2","9/16","5/8","11/16","3/4","13/16","7/8","15/16"]
+  for(let r=0;r<=32;r++){
+    let opt=document.createElement("option")
+    let inch=Math.floor(r/16)
+    let frac=r%16
+    opt.value=r
+    opt.innerText=inch+" "+fractions[frac]+`"`
+    rulerSel.appendChild(opt)
+  }
+}
+
+// ----- Random Times & Rulers -----
+let tasks=[]
+for(let i=0;i<5;i++){
+  tasks.push({
+    hour:Math.floor(Math.random()*12),
+    minute:Math.floor(Math.random()*60),
+    ruler:Math.floor(Math.random()*33)
+  })
+}
+
+// ----- Draw Clock & Ruler -----
+function drawClock(i){
+  const t=tasks[i]
+  document.getElementById(`hourHand${i}`).style.transform=`rotate(${t.hour*30+t.minute*0.5}deg)`
+  document.getElementById(`minuteHand${i}`).style.transform=`rotate(${t.minute*6}deg)`
+}
+function drawRuler(i){
+  const t=tasks[i]
+  const ruler=document.getElementById(`ruler${i}`)
+  ruler.innerHTML=""
+  const total=32
+  const width=200
+  for(let j=0;j<=total;j++){
+    let mark=document.createElement("div")
+    mark.classList.add("mark")
+    mark.style.left=(j/total*width)+"px"
+    if(j%16===0) mark.classList.add("inch")
+    else if(j%8===0) mark.classList.add("half")
+    else if(j%4===0) mark.classList.add("quarter")
+    else if(j%2===0) mark.classList.add("eighth")
+    else mark.classList.add("sixteenth")
+    ruler.appendChild(mark)
+  }
+  let pointer=document.createElement("div")
+  pointer.className="pointer"
+  pointer.style.left=(tasks[i].ruler/total*width)+"px"
+  ruler.appendChild(pointer)
+}
+for(let i=0;i<5;i++){drawClock(i); drawRuler(i)}
+
+// ----- Check Functions -----
+function checkClock(i){
+  const selH=document.getElementById(`hourSelect${i}`).value
+  const selM=document.getElementById(`minuteSelect${i}`).value
+  const t=tasks[i]
+  if(parseInt(selH)===t.hour && parseInt(selM)===t.minute){
+    document.getElementById(`checkClock${i}`).style.display="block"
+  }else alert("Incorrect Clock!")
+}
+function checkRuler(i){
+  const sel=document.getElementById(`rulerSelect${i}`).value
+  const t=tasks[i]
+  if(parseInt(sel)===t.ruler){
+    alert("Ruler correct!")
+  }else alert("Incorrect ruler!")
+}
+
+// ----- Day Selection Highlight -----
+function selectDay(day){
+  document.querySelectorAll(".day").forEach((d,i)=>{
+    if(i===day)d.classList.add("active")
+    else d.classList.remove("active")
+  })
+  sections.forEach((s,i)=>{
+    if(i===day)s.style.border="2px solid green"
+    else s.style.border="1px solid black"
+  })
+}
+</script>
+
+</body>
+</html>
